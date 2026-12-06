@@ -85,7 +85,10 @@ La CSP mantiene `style-src 'unsafe-inline'` porque la interfaz usa numerosos atr
 
 ## Comprobaciones realizadas en esta fase
 
-- Se compiló sintácticamente el único bloque JavaScript extraído del HTML con un parser de JavaScript: sin errores.
+- Se compiló sintácticamente `app.js` con un parser de JavaScript: sin errores.
+- Se ejecutó el arranque completo de la aplicación en un DOM simulado con una partida de prueba; la carga y el renderizado de tablero, política, elecciones, créditos y empresas finalizaron sin excepciones.
+- Se probaron partidas manipuladas con HTML en nombres, bloques inválidos, porcentajes malformados, claves de prototipo y valores no numéricos; la carga se normalizó y el renderizado terminó sin crear HTML a partir del bloque político.
+- Se probaron JSON corruptos y guardados superiores a 1 MB; ambos se rechazaron y el estado volvió a los valores predeterminados.
 - Se probaron de forma aislada los normalizadores con datos de prueba que incluían claves de prototipo peligrosas y valores de porcentaje malformados.
 - Se comprobó que las claves peligrosas y métodos heredados no se copian al objeto saneado.
 - Se comprobó que los valores electorales malformados se normalizan y que la ruta de error restablece el estado predeterminado.
@@ -113,6 +116,6 @@ Estas comprobaciones no equivalen a ejecutar la aplicación en un navegador real
 - No se realizó una prueba de penetración contra el sitio publicado.
 - Se verificaron cabeceras del dominio de producción Vercel y del preview; no se verificaron las del alojamiento GitHub Pages.
 - No se ejecutó la aplicación en un navegador con inspección de consola; el preview se comprobó mediante respuestas HTTP.
-- No se pudo ejecutar una batería E2E de navegador en esta sesión.
+- No se pudo ejecutar una batería E2E en un navegador real; el renderizado se comprobó con un DOM simulado.
 - No se modificó la rama `main`, la publicación, cuentas ni partidas del usuario.
 - Los cambios permanecen aislados hasta revisión y pruebas funcionales.
