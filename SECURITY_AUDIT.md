@@ -76,7 +76,9 @@ Se movió el bloque JavaScript inline a `app.js` para permitir una política que
 
 La CSP mantiene `style-src 'unsafe-inline'` porque la interfaz usa numerosos atributos `style` y un bloque de CSS inline. No se habilitó `unsafe-inline` para scripts. La meta CSP no puede reemplazar las cabeceras HTTP para todas las directivas (por ejemplo, `frame-ancestors`); Vercel sí recibe esas cabeceras desde `vercel.json`.
 
-**Límite:** se verificó la respuesta del preview de Vercel, no el dominio de producción ni el de GitHub Pages. La configuración `vercel.json` no afecta GitHub Pages.
+**Comparación observada:** el dominio de producción actual (`juego-nuevo-redchat1.vercel.app`) respondió HTTP 200 y entregó HSTS, pero no CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` ni `Permissions-Policy`. El preview de la rama respondió HTTP 200 y sí entregó todas esas cabeceras.
+
+**Límite:** no se modificó producción. La configuración `vercel.json` solo tendrá efecto allí después de integrar el cambio; no afecta GitHub Pages.
 
 ## Comprobaciones realizadas en esta fase
 
@@ -106,7 +108,7 @@ Estas comprobaciones no equivalen a ejecutar la aplicación en un navegador real
 ## Límites
 
 - No se realizó una prueba de penetración contra el sitio publicado.
-- No se verificaron cabeceras HTTP del dominio de producción ni del alojamiento GitHub Pages.
+- Se verificaron cabeceras del dominio de producción Vercel y del preview; no se verificaron las del alojamiento GitHub Pages.
 - No se ejecutó la aplicación en un navegador con inspección de consola; el preview se comprobó mediante respuestas HTTP.
 - No se pudo ejecutar una batería E2E de navegador en esta sesión.
 - No se modificó la rama `main`, la publicación, cuentas ni partidas del usuario.
