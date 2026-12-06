@@ -8,7 +8,8 @@
 
 ## Arquitectura observada
 
-- La aplicación es una página estática autocontenida en `index.html`.
+- La aplicación es una página estática con interfaz en `index.html` y lógica en `app.js`.
+- El repositorio no contiene un manifiesto de paquetes ni dependencias de JavaScript instaladas por el proyecto.
 - El estado de juego se guarda localmente en `localStorage` con la clave `rn_save_v1`; existe un respaldo local `rn_previous_save_v1`.
 - La lógica del juego está separada en `app.js`; no contiene llamadas `fetch`, `XMLHttpRequest`, `eval` ni `new Function`.
 - No se observan endpoints de servidor ni autenticación conectada al juego en esta versión.
@@ -37,6 +38,8 @@ La función original `readSave()` analizaba JSON y normalizaba algunos campos, p
 - Limitar profundidad, cantidad de claves y tamaño de arreglos.
 - Normalizar candidatos, distritos, conteos, votos y porcentajes electorales.
 - Limitar colecciones de gabinete, coalición, créditos, empresas e historial.
+- Preservar los campos económicos necesarios para el cálculo de amortizaciones y rentabilidad de empresas, normalizando sus valores.
+- Normalizar el balance externo y los datos macroeconómicos históricos antes de mostrarlos o reutilizarlos.
 - Normalizar campos textuales y numéricos que se imprimen en la interfaz.
 
 **Estado:** corrección implementada en rama aislada; falta prueba funcional completa en navegador.
