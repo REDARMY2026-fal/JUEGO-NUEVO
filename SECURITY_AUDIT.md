@@ -32,7 +32,8 @@ La función original `readSave()` analizaba JSON y normalizaba algunos campos, p
 
 **Correcciones en la rama de auditoría:**
 - Rechazar guardados de más de 1 MB.
-- Eliminar claves peligrosas (`__proto__`, `prototype`, `constructor`) al copiar objetos guardados.
+- Eliminar claves peligrosas de prototipo y métodos heredados al copiar objetos guardados.
+- Si falla cualquier paso de validación, restablecer el estado en memoria a los valores predeterminados en vez de dejar una carga parcial.
 - Limitar profundidad, cantidad de claves y tamaño de arreglos.
 - Normalizar candidatos, distritos, conteos, votos y porcentajes electorales.
 - Limitar colecciones de gabinete, coalición, créditos, empresas e historial.
@@ -81,7 +82,8 @@ La CSP mantiene `style-src 'unsafe-inline'` porque la interfaz usa numerosos atr
 
 - Se compiló sintácticamente el único bloque JavaScript extraído del HTML con un parser de JavaScript: sin errores.
 - Se probaron de forma aislada los normalizadores con datos de prueba que incluían claves de prototipo peligrosas y valores de porcentaje malformados.
-- Se comprobó que las claves peligrosas no se copian al objeto saneado.
+- Se comprobó que las claves peligrosas y métodos heredados no se copian al objeto saneado.
+- Se comprobó que los valores electorales malformados se normalizan y que la ruta de error restablece el estado predeterminado.
 - Se confirmó que el porcentaje malformado se convierte en un valor numérico acotado y no se conserva como HTML.
 - Se verificó que la rama de auditoría contiene los cambios y que la rama principal no se modificó.
 - El preview de Vercel respondió HTTP 200 y sirvió `app.js` como `application/javascript`.
