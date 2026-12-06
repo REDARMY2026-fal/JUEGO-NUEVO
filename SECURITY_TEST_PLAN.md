@@ -9,9 +9,10 @@ Este plan debe ejecutarse sobre una copia de prueba de la rama de auditoría. No
 - [ ] El guardado de PASO conserva precandidatos, votos, avance, pausa y reanudación.
 - [ ] El escrutinio general conserva candidatos, votos, avance y estado de balotaje.
 - [ ] Un JSON inválido no bloquea la pantalla inicial.
+- [ ] Si una validación falla a mitad de la carga, el estado en memoria vuelve a los valores predeterminados sin mezclar datos parciales.
 - [ ] Un guardado mayor de 1 MB se rechaza sin congelar la interfaz.
 - [ ] Las estructuras profundas o con demasiadas claves/arreglos se limitan sin ejecutar código.
-- [ ] Las claves `__proto__`, `prototype` y `constructor` no se copian al estado saneado.
+- [ ] Las claves `__proto__`, `prototype`, `constructor`, `toString` y `valueOf` no se copian al estado saneado.
 
 ## B. Pruebas de inyección en contenido
 
