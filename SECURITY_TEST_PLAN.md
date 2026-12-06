@@ -41,6 +41,9 @@ Resultado esperado: el contenido se muestra como texto o se rechaza/normaliza. N
 - [ ] Móvil: navegación, botones, formularios, gráficos y modales.
 - [ ] Guardar, recargar, continuar, exportar y recuperar respaldo.
 - [ ] Avanzar varios trimestres y comprobar que los balances siguen coherentes.
+- [ ] Comprobar que los créditos conservan principal, plazo y amortización después de recargar.
+- [ ] Comprobar que las empresas privadas conservan sector, rentabilidad base y producción después de recargar.
+- [ ] Comprobar que el balance de pagos y los gráficos macroeconómicos conservan sus datos después de recargar.
 - [ ] PASO, selección de fórmula, campaña general, escrutinio y balotaje.
 
 ## E. Revisión de despliegue y nube futura
