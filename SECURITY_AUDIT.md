@@ -10,7 +10,7 @@
 
 - La aplicación es una página estática autocontenida en `index.html`.
 - El estado de juego se guarda localmente en `localStorage` con la clave `rn_save_v1`; existe un respaldo local `rn_previous_save_v1`.
-- La versión revisada no contiene llamadas `fetch`, `XMLHttpRequest`, `eval` ni `new Function`.
+- La lógica del juego está separada en `app.js`; no contiene llamadas `fetch`, `XMLHttpRequest`, `eval` ni `new Function`.
 - No se observan endpoints de servidor ni autenticación conectada al juego en esta versión.
 - Por tanto, las partidas son locales al navegador. No existe todavía sincronización en la nube ni una autoridad de servidor que valide el estado.
 
@@ -66,12 +66,16 @@ Se identificaron 42 asignaciones a `innerHTML`. Muchas utilizan textos constante
 
 **Recomendación:** preferir `textContent` y creación de nodos DOM para datos variables. El escape HTML no sustituye validaciones contextuales para CSS, URLs o atributos.
 
-### H-06 — Cabeceras HTTP del sitio publicado
-**Riesgo:** pendiente de verificación.
+### H-06 — Cabeceras HTTP y política CSP
+**Riesgo:** configurado en el preview de Vercel; dominio de producción/GitHub Pages pendiente de verificación.
 
-La revisión del repositorio no permite confirmar las cabeceras que entrega el dominio publicado. No se debe asumir que CSP, HSTS, protección anti-iframe, MIME sniffing o política de referencia están configuradas.
+Se movió el bloque JavaScript inline a `app.js` para permitir una política que no autoriza scripts inline. Se añadió una CSP mediante meta etiqueta para el alojamiento estático y `vercel.json` para aplicar cabeceras HTTP en Vercel.
 
-**Recomendación:** comprobar las cabeceras HTTP reales del dominio de GitHub Pages. Diseñar una CSP compatible con los estilos y scripts inline actuales antes de imponer una política estricta.
+**Cabeceras observadas en el preview:** HSTS, CSP con `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy`.
+
+La CSP mantiene `style-src 'unsafe-inline'` porque la interfaz usa numerosos atributos `style` y un bloque de CSS inline. No se habilitó `unsafe-inline` para scripts. La meta CSP no puede reemplazar las cabeceras HTTP para todas las directivas (por ejemplo, `frame-ancestors`); Vercel sí recibe esas cabeceras desde `vercel.json`.
+
+**Límite:** se verificó la respuesta del preview de Vercel, no el dominio de producción ni el de GitHub Pages. La configuración `vercel.json` no afecta GitHub Pages.
 
 ## Comprobaciones realizadas en esta fase
 
@@ -80,6 +84,8 @@ La revisión del repositorio no permite confirmar las cabeceras que entrega el d
 - Se comprobó que las claves peligrosas no se copian al objeto saneado.
 - Se confirmó que el porcentaje malformado se convierte en un valor numérico acotado y no se conserva como HTML.
 - Se verificó que la rama de auditoría contiene los cambios y que la rama principal no se modificó.
+- El preview de Vercel respondió HTTP 200 y sirvió `app.js` como `application/javascript`.
+- Se inspeccionaron las cabeceras reales del preview y se confirmaron CSP, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Permissions-Policy`.
 
 Estas comprobaciones no equivalen a ejecutar la aplicación en un navegador real, ni sustituyen una prueba de penetración.
 
@@ -98,7 +104,8 @@ Estas comprobaciones no equivalen a ejecutar la aplicación en un navegador real
 ## Límites
 
 - No se realizó una prueba de penetración contra el sitio publicado.
-- No se verificaron cabeceras HTTP del dominio.
+- No se verificaron cabeceras HTTP del dominio de producción ni del alojamiento GitHub Pages.
+- No se ejecutó la aplicación en un navegador con inspección de consola; el preview se comprobó mediante respuestas HTTP.
 - No se pudo ejecutar una batería E2E de navegador en esta sesión.
 - No se modificó la rama `main`, la publicación, cuentas ni partidas del usuario.
 - Los cambios permanecen aislados hasta revisión y pruebas funcionales.
