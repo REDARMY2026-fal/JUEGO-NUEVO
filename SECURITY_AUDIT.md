@@ -1,75 +1,104 @@
-# Reconstrucción Nacional — revisión inicial de seguridad
+# Reconstrucción Nacional — auditoría inicial de seguridad
 
-**Fecha:** 2026-12-06  
-**Base revisada:** `main`, archivo `index.html`  
-**Rama de trabajo:** `audit/security-review-2026-12-06`  
-**Alcance:** revisión estática inicial. No es una auditoría de penetración ni una certificación de seguridad.
+**Fecha de revisión:** 6 de diciembre de 2026  
+**Repositorio:** `REDARMY2026-fal/JUEGO-NUEVO`  
+**Base examinada:** rama `main`, aplicación estática `index.html`  
+**Rama de correcciones:** `audit/security-review-2026-12-06`  
+**Alcance:** revisión estática del código y pruebas aisladas de los normalizadores. No es una prueba de penetración ni una certificación.
 
 ## Arquitectura observada
 
-- La aplicación es un sitio estático de una sola página, concentrado en `index.html`.
-- El estado de juego se guarda en el navegador mediante `localStorage` con la clave `rn_save_v1`; existe además un respaldo local `rn_previous_save_v1`.
-- En el archivo revisado no se observan llamadas `fetch`, `XMLHttpRequest`, `eval` ni `Function`.
-- No se observan endpoints de servidor ni autenticación vinculada al juego en esta versión.
-- Por tanto, las partidas actuales son locales al navegador y no pueden considerarse datos confiables del servidor ni sincronizarse entre dispositivos.
+- La aplicación es una página estática autocontenida en `index.html`.
+- El estado de juego se guarda localmente en `localStorage` con la clave `rn_save_v1`; existe un respaldo local `rn_previous_save_v1`.
+- La versión revisada no contiene llamadas `fetch`, `XMLHttpRequest`, `eval` ni `new Function`.
+- No se observan endpoints de servidor ni autenticación conectada al juego en esta versión.
+- Por tanto, las partidas son locales al navegador. No existe todavía sincronización en la nube ni una autoridad de servidor que valide el estado.
 
-## Hallazgos iniciales
+## Hallazgos y estado
 
-### H-01 — La partida es modificable desde el cliente
-**Severidad:** alta para cualquier futura función competitiva o de guardado en la nube; informativa para el modo local actual.
+### H-01 — El estado de partida es modificable desde el cliente
+**Riesgo:** alto si en el futuro se utiliza para resultados competitivos, rankings o datos compartidos; esperado para un simulador local individual.
 
-El estado completo reside en `localStorage`, que el propio usuario puede inspeccionar y modificar desde su navegador. Los valores del cliente no deben usarse para validar resultados, permisos, moneda, elecciones ni propiedad de partidas en un futuro backend.
+El usuario puede inspeccionar y modificar su propio `localStorage`. Los valores del cliente no deben tratarse como datos confiables en un backend futuro.
 
-**Recomendación:** al incorporar cuentas y nube, validar en servidor cada operación y cada transición de estado; asociar cada partida a un usuario autenticado; nunca confiar en importes, votos o permisos enviados por el cliente.
+**Medida requerida para la nube:** cada partida debe tener propietario verificado en servidor; validar permisos y transiciones de estado del lado servidor; nunca confiar en dinero, votos, resultados o permisos enviados por el navegador.
 
-### H-02 — Validación incompleta de estructuras guardadas
-**Severidad:** media.
+**Estado:** pendiente de arquitectura cloud; no se presenta como vulnerabilidad remota actual.
 
-`readSave()` analiza JSON y normaliza varios campos numéricos y algunos estados, pero combina el objeto parseado con los valores por defecto mediante una asignación superficial. Las estructuras anidadas (por ejemplo, gabinete, coalición, historial, empresas y objetos electorales) requieren validación explícita de forma, tipo, longitud y rangos.
+### H-02 — Validación parcial de partidas guardadas
+**Riesgo:** medio.
 
-**Recomendación:** definir un esquema versionado de guardado; validar cada propiedad anidada; limitar tamaño del archivo; rechazar o reparar estructuras inválidas sin romper la partida.
+La función original `readSave()` analizaba JSON y normalizaba algunos campos, pero hacía una combinación superficial con valores predeterminados y dejaba estructuras anidadas sin validación suficiente.
 
-### H-03 — Interpolación HTML sin escape en un campo dinámico
-**Severidad:** baja en el escenario actual; debe corregirse antes de admitir partidas importadas o sincronizadas.
+**Correcciones en la rama de auditoría:**
+- Rechazar guardados de más de 1 MB.
+- Eliminar claves peligrosas (`__proto__`, `prototype`, `constructor`) al copiar objetos guardados.
+- Limitar profundidad, cantidad de claves y tamaño de arreglos.
+- Normalizar candidatos, distritos, conteos, votos y porcentajes electorales.
+- Limitar colecciones de gabinete, coalición, créditos, empresas e historial.
+- Normalizar campos textuales y numéricos que se imprimen en la interfaz.
 
-En el renderizado de la coalición, `p.bloc` se insertaba directamente en `innerHTML`. El valor procede del estado guardado y no estaba escapado, a diferencia de otros campos cercanos.
+**Estado:** corrección implementada en rama aislada; falta prueba funcional completa en navegador.
 
-**Corrección aplicada en esta rama:** se cambió la interpolación a `escapeHTML(p.bloc)`.
+### H-03 — Inserción HTML de un campo de coalición
+**Riesgo:** medio para partidas manipuladas/importadas; bajo en la partida local normal.
 
-### H-04 — Uso extensivo de `innerHTML`
-**Severidad:** media como superficie de mantenimiento.
+El bloque político (`p.bloc`) se insertaba en `innerHTML` sin escape. Se corrigió usando `escapeHTML` y una lista permitida de valores de bloque (`Oficialismo`, `Aliado`, `Independiente`, `Oposición`).
 
-Se identificaron 42 asignaciones a `innerHTML`. Muchas interpolaciones visibles ya usan `escapeHTML`, pero cada nuevo campo dinámico debe revisarse. Los valores de atributos, estilos y texto requieren validación contextual; el escape HTML genérico no sustituye validaciones específicas para CSS, URLs o atributos.
+**Estado:** corregido en la rama de auditoría.
 
-**Recomendación:** preferir `textContent` y creación de nodos DOM para datos dinámicos; mantener una función de escape para los casos inevitables; añadir pruebas para nombres de candidatos, partidos, ministros, municipios y demás datos personalizados.
+### H-04 — Datos electorales dentro de atributos de estilo
+**Riesgo:** medio para partidas manipuladas.
 
-### H-05 — No hay controles de seguridad de servidor en el sitio estático
-**Severidad:** pendiente de configuración de despliegue.
+Los porcentajes de escrutinio se utilizan para construir atributos de ancho CSS. Si se acepta una cadena arbitraria en vez de un número, el HTML generado puede quedar malformado y abrir una vía de inyección.
 
-La revisión del HTML no permite confirmar las cabeceras HTTP que entrega GitHub Pages. No se debe asumir que CSP, HSTS, protección anti-iframe, MIME sniffing o políticas de referencia estén configuradas.
+**Correcciones en la rama de auditoría:**
+- Normalizar `counted` y porcentajes a valores numéricos acotados.
+- Normalizar votos, totales, años, distritos y rondas electorales.
+- Limitar la cantidad de candidatos y distritos.
 
-**Recomendación:** verificar las cabeceras reales del dominio publicado. Configurar las protecciones compatibles con el alojamiento. Diseñar una CSP compatible con el HTML actual (que contiene CSS y JavaScript inline) antes de aplicarla en modo estricto.
+**Estado:** corrección implementada; requiere verificación visual y funcional.
 
-## Prioridades antes de la nube
+### H-05 — Uso de `innerHTML`
+**Riesgo:** superficie de mantenimiento.
 
-1. Definir backend y modelo de amenazas para cuentas y partidas.
-2. Implementar autorización por propietario en todas las operaciones de lectura y escritura.
-3. Validar el estado del juego en servidor y versionar el formato de guardado.
-4. Añadir protección CSRF cuando corresponda al mecanismo de sesión elegido.
-5. Añadir límites de tamaño y frecuencia, registro de eventos de seguridad y recuperación de partidas.
-6. Eliminar o reducir `innerHTML` dinámico y probar entradas maliciosas.
-7. Verificar cabeceras HTTP y política CSP en el dominio real.
-8. Incorporar pruebas automatizadas de validación, permisos, XSS y recuperación.
+Se identificaron 42 asignaciones a `innerHTML`. Muchas utilizan textos constantes, datos de catálogos internos o campos ya escapados. Se corrigieron los campos de estado que podían interpolarse sin escape y se añadieron normalizadores. Aun así, cada nueva característica debe revisar el origen y el contexto de cada dato dinámico.
 
-## Límites de esta revisión
+**Recomendación:** preferir `textContent` y creación de nodos DOM para datos variables. El escape HTML no sustituye validaciones contextuales para CSS, URLs o atributos.
 
-- No se ejecutó una prueba de penetración.
-- No se probaron cabeceras del dominio publicado.
-- No se revisó infraestructura de GitHub ni permisos de cuenta.
-- No se dispone de una suite de tests automatizados para esta página.
-- No se modificó `main`; la corrección está únicamente en la rama de auditoría.
-- No se accedió ni modificó ninguna partida del usuario.
+### H-06 — Cabeceras HTTP del sitio publicado
+**Riesgo:** pendiente de verificación.
 
-## Criterio de publicación
+La revisión del repositorio no permite confirmar las cabeceras que entrega el dominio publicado. No se debe asumir que CSP, HSTS, protección anti-iframe, MIME sniffing o política de referencia están configuradas.
 
-No integrar esta rama ni publicar cambios hasta revisar el diff, probar el flujo completo de campaña/partida en escritorio y móvil, y confirmar que la corrección no afecta al renderizado.
+**Recomendación:** comprobar las cabeceras HTTP reales del dominio de GitHub Pages. Diseñar una CSP compatible con los estilos y scripts inline actuales antes de imponer una política estricta.
+
+## Comprobaciones realizadas en esta fase
+
+- Se compiló sintácticamente el único bloque JavaScript extraído del HTML con un parser de JavaScript: sin errores.
+- Se probaron de forma aislada los normalizadores con datos de prueba que incluían claves de prototipo peligrosas y valores de porcentaje malformados.
+- Se comprobó que las claves peligrosas no se copian al objeto saneado.
+- Se confirmó que el porcentaje malformado se convierte en un valor numérico acotado y no se conserva como HTML.
+- Se verificó que la rama de auditoría contiene los cambios y que la rama principal no se modificó.
+
+Estas comprobaciones no equivalen a ejecutar la aplicación en un navegador real, ni sustituyen una prueba de penetración.
+
+## Próximas pruebas obligatorias
+
+1. Abrir una copia de la aplicación en escritorio y móvil.
+2. Continuar una partida normal existente y comprobar que se conserva.
+3. Crear una partida nueva y avanzar varios trimestres.
+4. Verificar el guardado y recuperación de PASO y escrutinio general.
+5. Probar guardados corruptos, sobredimensionados y con estructuras anidadas inesperadas.
+6. Confirmar que nombres y campos manipulados se muestran como texto y no ejecutan HTML.
+7. Verificar cabeceras HTTP del dominio publicado.
+8. Revisar permisos y protección de ramas en GitHub.
+9. Antes de la nube, diseñar autorización por propietario, protección CSRF según el mecanismo de sesión, límites de frecuencia, versionado de guardados, auditoría de eventos y recuperación.
+
+## Límites
+
+- No se realizó una prueba de penetración contra el sitio publicado.
+- No se verificaron cabeceras HTTP del dominio.
+- No se pudo ejecutar una batería E2E de navegador en esta sesión.
+- No se modificó la rama `main`, la publicación, cuentas ni partidas del usuario.
+- Los cambios permanecen aislados hasta revisión y pruebas funcionales.
